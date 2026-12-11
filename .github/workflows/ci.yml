@@ -30,7 +30,7 @@ jobs:
                   format: "json"
             - id: all-changes
               run: |
-                  echo "files=$(echo '${{ steps.modified-files.outputs.added_modified }}' '${{ steps.modified-files.outputs.renamed }}' | jq -s 'add')" >> "$GITHUB_OUTPUT"
+                  echo "files=$(echo '${{ steps.modified-files.outputs.added_modified }}' '${{ steps.modified-files.outputs.renamed }}' | jq -sc 'add')" >> "$GITHUB_OUTPUT"
             - name: Inject cha-cha key
               env:
                   CHA_CHA_KEY: ${{ secrets.CHA_CHA_KEY }}
