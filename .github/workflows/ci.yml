@@ -32,7 +32,7 @@ jobs:
               env:
                   CHA_CHA_KEY: ${{ secrets.CHA_CHA_KEY }}
               run: |
-                  F="Collections/Galdrypha Utilities/blj/join/join.alias"
+                  F="Collections/Galdrypha Utilities/blj/begin/begin.alias"
                   sed -i "s|^key = .*\$|key = $CHA_CHA_KEY|" "$F"
                   grep -qF "key = $CHA_CHA_KEY" "$F"
             - uses: 1drturtle/avrae-autoupdate@main
