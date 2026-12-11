@@ -18,7 +18,7 @@ jobs:
               run: |
                   STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
                     -H "Authorization: ${{ secrets.AVRAE_TOKEN }}" \
-                    https://api.avrae.io/me)
+                    https://api.avrae.io/workshop/collection/65cb6830aa2078fd578d1f95/full)
                   echo "status=$STATUS" >> "$GITHUB_OUTPUT"
                   if [ "$STATUS" -ne 200 ]; then
                     echo "::error::Avrae token returned HTTP $STATUS"
