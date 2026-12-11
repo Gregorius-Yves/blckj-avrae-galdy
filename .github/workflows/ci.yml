@@ -24,13 +24,9 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         steps:
             - uses: actions/checkout@v6
-            - id: modified-files
-              uses: jitterbit/get-changed-files@master
-              with:
-                  format: "json"
-            - id: all-changes
+            - id: all-files
               run: |
-                  echo "files=$(echo '${{ steps.modified-files.outputs.added_modified }}' '${{ steps.modified-files.outputs.renamed }}' | jq -sc 'add')" >> "$GITHUB_OUTPUT"
+                  echo "files=$(find . -type f \( -name '*.alias' -o -name '*.snippet' -o -name '*.gvar' -o -name '*.md' \) | sed 's|^\./||' | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
             - name: Inject cha-cha key
               env:
                   CHA_CHA_KEY: ${{ secrets.CHA_CHA_KEY }}
@@ -41,7 +37,7 @@ jobs:
             - uses: 1drturtle/avrae-autoupdate@main
               with:
                   avrae_token: "${{ secrets.AVRAE_TOKEN }}"
-                  modified_files: "${{ steps.all-changes.outputs.files }}"
+                  modified_files: "${{ steps.all-files.outputs.files }}"
                   collections_id_file_name: "collections.json"
                   gvars_id_file_name: "gvars.json"
 
