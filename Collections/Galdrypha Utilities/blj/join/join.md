@@ -1,1 +1,1 @@
-Begins a initiative ready for BlackJack
+Begins a initiative ready for BlackJack game
