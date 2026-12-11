@@ -1,0 +1,45 @@
+name: Check Avrae Token
+
+on:
+    schedule:
+        - cron: "0 12 * * *"
+    workflow_dispatch:
+
+jobs:
+    check:
+        name: Validate Avrae token
+        runs-on: ubuntu-latest
+        steps:
+            - name: Ping Avrae API
+              id: ping
+              run: |
+                  STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+                    -H "Authorization: ${{ secrets.AVRAE_TOKEN }}" \
+                    https://api.avrae.io/me)
+                  echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+                  if [ "$STATUS" -ne 200 ]; then
+                    echo "::error::Avrae token returned HTTP $STATUS"
+                    exit 1
+                  fi
+            - name: Open issue on failure
+              if: failure()
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      const title = 'Avrae token expired';
+                      const { data: issues } = await github.rest.issues.listForRepo({
+                        owner: context.repo.owner,
+                        repo: context.repo.repo,
+                        state: 'open',
+                        labels: 'token-expired',
+                      });
+                      if (issues.length > 0) return;
+                      await github.rest.issues.create({
+                        owner: context.repo.owner,
+                        repo: context.repo.repo,
+                        title,
+                        body: `The daily token check got HTTP ${process.env.STATUS}. Update the \`AVRAE_TOKEN\` secret with a fresh token from the Avrae dashboard, then close this issue.`,
+                        labels: ['token-expired'],
+                      });
+                  env:
+                      STATUS: ${{ steps.ping.outputs.status }}
