@@ -1,6 +1,6 @@
 multiline
 <drac2>
-key = [0x0, 0x1, 0x2, 0x3, 0x4, 0xe7, 0xf5, 0x0f] # note to future devs (lmao), replaced on ci.yml
+key = [0x0, 0x0, 0x2, 0x3, 0x4, 0xe7, 0xf5, 0x0f] # note to future devs (lmao), replaced on ci.yml
 sig = signature(9)
 ctx_info = verify_signature(sig)
 timestamp = int(ctx_info["timestamp"]) & 0xFFFFFFFF
