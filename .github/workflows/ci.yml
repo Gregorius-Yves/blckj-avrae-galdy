@@ -28,6 +28,9 @@ jobs:
               uses: jitterbit/get-changed-files@master
               with:
                   format: "json"
+            - id: all-changes
+              run: |
+                  echo "files=$(echo '${{ steps.modified-files.outputs.added_modified }}' '${{ steps.modified-files.outputs.renamed }}' | jq -s 'add')" >> "$GITHUB_OUTPUT"
             - name: Inject cha-cha key
               env:
                   CHA_CHA_KEY: ${{ secrets.CHA_CHA_KEY }}
@@ -38,7 +41,7 @@ jobs:
             - uses: 1drturtle/avrae-autoupdate@main
               with:
                   avrae_token: "${{ secrets.AVRAE_TOKEN }}"
-                  modified_files: "${{ steps.modified-files.outputs.added_modified }}"
+                  modified_files: "${{ steps.all-changes.outputs.files }}"
                   collections_id_file_name: "collections.json"
                   gvars_id_file_name: "gvars.json"
 
