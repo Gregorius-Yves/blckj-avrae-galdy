@@ -1,0 +1,87 @@
+multiline
+<drac2>
+key = [0x1, 0x2, 0x3, 0x4, 0x5, 0xe7, 0xf5, 0x0f] # note to future devs (lmao), replaced on ci.yml
+sig = signature(9)
+ctx_info = verify_signature(sig)
+timestamp = int(ctx_info["timestamp"]) & 0xFFFFFFFF
+message_id = ctx_info["message_id"] & 0xFFFFFFFF
+user_id = ctx_info["author_id"] & 0xFFFFFFFF
+
+P = 2147483647
+
+def rotLNBits(x, n):
+    return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+
+def _qround(a, b, c, d) -> list:
+    a = (a + b) & 0xFFFFFFFF
+    d = rotLNBits(a ^ d, 16)
+
+    c = (c + d) & 0xFFFFFFFF
+    b = rotLNBits(c ^ b, 12)
+
+    a = (a + b) & 0xFFFFFFFF
+    d = rotLNBits(a ^ d, 8)
+
+    c = (c + d) & 0xFFFFFFFF
+    b = rotLNBits(c ^ b, 7)
+
+    return [a, b, c, d]
+
+def QRound(state, a, b, c, d) -> list:
+    state[a], state[b], state[c], state[d] = _qround(state[a], state[b], state[c], state[d])
+    return state
+
+def chacha20DoubleKeyGen(key, nonce: list):
+    header = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574]
+    state = header + key + [0x00000001] + nonce
+    copy = state[:]
+    for _ in range(2):
+        for _ in range(10):
+            state = QRound(state, 0, 4, 8, 12)
+            state = QRound(state, 1, 5, 9, 13)
+            state = QRound(state, 2, 6, 10, 14)
+            state = QRound(state, 3, 7, 11, 15)
+            state = QRound(state, 0, 5, 10, 15)
+            state = QRound(state, 1, 6, 11, 12)
+            state = QRound(state, 2, 7, 8, 13)
+            state = QRound(state, 3, 4, 9, 14)
+        state = [(state[i] + copy[i]) & 0xFFFFFFFF for i in range(16)]
+        copy = state[:]
+    return state
+
+def blockBytes(words):
+    out = []
+    for w in words:
+        out.append(w & 255)
+        out.append((w >> 8) & 255)
+        out.append((w >> 16) & 255)
+        out.append((w >> 24) & 255)
+    return out
+
+def le32(b, i):
+    return b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)
+
+def mac31(data, ks, off):
+    n = len(data)
+    d = data + [0] * ((3 - n % 3) % 3)
+    r = 1 + le32(ks, off) % (P - 1)
+    s = le32(ks, off + 4) % P
+    acc = 0
+    for i in range(0, len(d), 3):
+        acc = ((acc + (d[i] | (d[i + 1] << 8) | (d[i + 2] << 16))) * r) % P
+    acc = ((acc + n) * r + s) % P
+    return [acc & 255, (acc >> 8) & 255, (acc >> 16) & 255, (acc >> 24) & 255]
+
+def tag8(aad, ct, blk):
+    data = aad + ct + [len(aad), len(ct)]
+    return mac31(data, blk, 32) + mac31(data, blk, 40)
+
+blk = blockBytes(chacha20DoubleKeyGen(key, [timestamp, message_id, user_id]))
+card = randint(0, 52)
+ct = [card ^ blk[0]]
+tag = tag8([], ct, blk)
+game_data = "[" + str(ct[0]) + ", " + str(tag) + ", \"" + sig + "\"]"
+o = "<dr" + "ac2>"
+c = "</dr" + "ac2>"
+return "!i begin\n!test " + o + "combat().set_metadata(\"game data\", dump_json(" + game_data + "))" + c
+</drac2>
