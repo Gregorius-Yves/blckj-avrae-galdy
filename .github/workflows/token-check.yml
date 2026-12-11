@@ -5,6 +5,9 @@ on:
         - cron: "0 12 * * *"
     workflow_dispatch:
 
+permissions:
+    issues: write
+
 jobs:
     check:
         name: Validate Avrae token
@@ -41,5 +44,5 @@ jobs:
                         body: `The daily token check got HTTP ${process.env.STATUS}. Update the \`AVRAE_TOKEN\` secret with a fresh token from the Avrae dashboard, then close this issue.`,
                         labels: ['token-expired'],
                       });
-                  env:
-                      STATUS: ${{ steps.ping.outputs.status }}
+              env:
+                  STATUS: ${{ steps.ping.outputs.status }}
