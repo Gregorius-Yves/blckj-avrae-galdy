@@ -76,12 +76,31 @@ def tag8(aad, ct, blk):
     data = aad + ct + [len(aad), len(ct)]
     return mac31(data, blk, 32) + mac31(data, blk, 40)
 
-blk = blockBytes(chacha20DoubleKeyGen(key, [timestamp, message_id, user_id]))
-card = randint(0, 52)
-ct = [card ^ blk[0]]
-tag = tag8([], ct, blk)
-game_data = "[" + str(ct[0]) + ", " + str(tag) + ", \"" + sig + "\"]"
-o = "<dr" + "ac2>"
-c = "</dr" + "ac2>"
-return "!i begin\n!test " + o + "combat().set_metadata(\"game data\", dump_json(" + game_data + "))" + c
+def stringBuilder(game_data):
+    o = "<dr" + "ac2>"
+    c = "</dr" + "ac2>"
+    
+    combatStarter = "!i begin\n!test " + o + "combat().set_metadata(\"game data\", dump_json(" + game_data + "))" + c
+    title = "A blackjack table is starting... Please take a seat."
+    footer = "To join, please do !blj join"
+    image_link = "https://i.ibb.co.com/Jj3FBvN3/1000-F-87070657-3xp-Sm9-RVVf-Cii-L6z-Wq8sahc9s8k-Knn-Og.jpg"
+
+    string_struct = combatStarter + "\n!tembed -title " +  title + " -footer " + footer + " -image " + image_link 
+
+    return string_struct
+
+def main():
+    blk = blockBytes(chacha20DoubleKeyGen(key, [timestamp, message_id, user_id]))
+    card = randint(0, 52)
+    ct = [card ^ blk[0]]
+    tag = tag8([], ct, blk)
+    game_data = "[" + str(ct[0]) + ", " + str(tag) + ", \"" + sig + "\"]"
+
+    string_struct = stringBuilder(game_data)
+
+    return string_struct
+
+
+
+return main()
 </drac2>
